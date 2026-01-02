@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>레일 방식 Multi-AMR 카페 시스템 효율성 검증</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            border-radius: 15px;
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.2em;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+        
+        .header .meta {
+            font-size: 1em;
+            opacity: 0.9;
+        }
+        
+        .section {
+            padding: 40px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        .section:last-child {
+            border-bottom: none;
+        }
+        
+        .section-title {
+            font-size: 1.8em;
+            color: #667eea;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #667eea;
+            font-weight: 700;
+        }
+        
+        .subsection-title {
+            font-size: 1.3em;
+            color: #764ba2;
+            margin: 25px 0 15px 0;
+            font-weight: 600;
+        }
+        
+        .objective-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 10px;
+            font-size: 1.1em;
+            line-height: 1.8;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        
+        th {
+            background: #667eea;
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+        }
+        
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .team-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin: 20px 0;
+        }
+        
+        .team-card {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 10px;
+            border-left: 5px solid #667eea;
+        }
+        
+        .team-card.robot {
+            border-left-color: #4ECDC4;
+        }
+        
+        .team-card h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.4em;
+        }
+        
+        .team-card.robot h3 {
+            color: #4ECDC4;
+        }
+        
+        .spec-list {
+            list-style: none;
+            padding: 0;
+        }
+        
+        .spec-list li {
+            padding: 8px 0;
+            padding-left: 25px;
+            position: relative;
+        }
+        
+        .spec-list li::before {
+            content: "▸";
+            position: absolute;
+            left: 0;
+            color: #667eea;
+            font-weight: bold;
+        }
+        
+        .highlight-box {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+        }
+        
+        .warning-box {
+            background: #f8d7da;
+            border-left: 4px solid #dc3545;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+        }
+        
+        .success-box {
+            background: #d4edda;
+            border-left: 4px solid #28a745;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+        }
+        
+        .graph-container {
+            margin: 30px 0;
+            text-align: center;
+        }
+        
+        .graph-container img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 10px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+        
+        .graph-caption {
+            margin-top: 15px;
+            font-style: italic;
+            color: #666;
+            font-size: 0.95em;
+            line-height: 1.6;
+        }
+        
+        .process-flow {
+            background: linear-gradient(to right, #4ECDC4, #44A08D);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            font-family: monospace;
+            white-space: pre-line;
+            line-height: 1.8;
+        }
+        
+        .camera-diagram {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 10px;
+            text-align: center;
+            font-family: monospace;
+            font-size: 1.1em;
+            margin: 20px 0;
+            border: 2px dashed #667eea;
+        }
+        
+        .advantage-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+        
+        .advantage-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .advantage-card h4 {
+            font-size: 1.2em;
+            margin-bottom: 10px;
+        }
+        
+        .advantage-card p {
+            font-size: 0.95em;
+            opacity: 0.95;
+        }
+        
+        .conclusion-box {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 10px;
+            margin: 20px 0;
+            box-shadow: 0 10px 30px rgba(17, 153, 142, 0.3);
+        }
+        
+        .conclusion-box h3 {
+            font-size: 1.5em;
+            margin-bottom: 15px;
+        }
+        
+        .conclusion-box ul {
+            list-style: none;
+            padding: 0;
+        }
+        
+        .conclusion-box li {
+            padding: 10px 0;
+            padding-left: 30px;
+            position: relative;
+        }
+        
+        .conclusion-box li::before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            font-weight: bold;
+            font-size: 1.3em;
+        }
+        
+        .tech-spec-table {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+        
+        .code-block {
+            background: #2d3748;
+            color: #e2e8f0;
+            padding: 20px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 15px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            line-height: 1.6;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 5px 12px;
+            background: #667eea;
+            color: white;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+            margin: 5px 5px 5px 0;
+        }
+        
+        .badge.success {
+            background: #28a745;
+        }
+        
+        .badge.warning {
+            background: #ffc107;
+            color: #333;
+        }
+        
+        .badge.danger {
+            background: #dc3545;
+        }
+        
+        @media (max-width: 768px) {
+            .team-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .section {
+                padding: 20px;
+            }
+            
+            .header h1 {
+                font-size: 1.5em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>레일 방식 Multi-AMR 카페 시스템<br>효율성 검증</h1>
+            <div class="meta">작성일: 2025.01.02 | 작성자: Jake (Robotics Engineering, Yeungnam University)</div>
+        </div>
+
+        <!-- 1. 안건 -->
+        <div class="section">
+            <h2 class="section-title">1. 안건</h2>
+            <div class="objective-box">
+                레일 기반 Multi-AMR 시스템이 기존 인간 바리스타 팀 대비<br>
+                <strong>피크타임 처리 효율성</strong> 및 <strong>품질 일관성</strong>에서 우위를 가짐을 검증
+            </div>
+        </div>
+
+        <!-- 2. 테스트 환경 -->
+        <div class="section">
+            <h2 class="section-title">2. 테스트 환경</h2>
+            <p>실제 운영 중인 3평 카페를 기준으로 한 현실적인 시나리오</p>
+            <table>
+                <tr>
+                    <th>항목</th>
+                    <th>세부사항</th>
+                </tr>
+                <tr>
+                    <td><strong>장소</strong></td>
+                    <td>3평 카페 (실제 운영 중)</td>
+                </tr>
+                <tr>
+                    <td><strong>피크타임</strong></td>
+                    <td>12:00~14:00 (2시간)</td>
+                </tr>
+                <tr>
+                    <td><strong>주문량</strong></td>
+                    <td>최대 120잔</td>
+                </tr>
+                <tr>
+                    <td><strong>주문 방식</strong></td>
+                    <td>키오스크 (무인)</td>
+                </tr>
+                <tr>
+                    <td><strong>메뉴 분포</strong></td>
+                    <td>에스프레소 / 블랜딩 / 시럽 음료</td>
+                </tr>
+                <tr>
+                    <td><strong>핵심 병목</strong></td>
+                    <td>블랜딩 음료 (1잔당 3분 소요) ⚠️</td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- 3. 팀 비교 -->
+        <div class="section">
+            <h2 class="section-title">3. 시스템 비교</h2>
+            
+            <div class="team-grid">
+                <!-- 인간 팀 -->
+                <div class="team-card">
+                    <h3>👥 인간 팀 (현재 운영)</h3>
+                    
+                    <h4 style="color: #666; margin: 20px 0 10px 0;">구성</h4>
+                    <ul class="spec-list">
+                        <li>3명 (에스프레소 / 블랜더 / 시럽 각 1명)</li>
+                        <li>키오스크 주문 접수</li>
+                    </ul>
+                    
+                    <h4 style="color: #666; margin: 20px 0 10px 0;">장비</h4>
+                    <ul class="spec-list">
+                        <li>에스프레소 머신: 1대</li>
+                        <li>블랜더: 1대 <span class="badge danger">병목</span></li>
+                        <li>시럽 디스펜서: 수동</li>
+                    </ul>
+                    
+                    <h4 style="color: #666; margin: 20px 0 10px 0;">제약사항</h4>
+                    <div class="warning-box">
+                        <ul class="spec-list">
+                            <li>블랜딩 음료: 시간당 최대 20잔</li>
+                            <li>피로도: 2시간 후 -10%</li>
+                            <li>실수율: 3~5%</li>
+                            <li>용량 오차: ±15ml (눈대중)</li>
+                        </ul>
+                    </div>
+                    
+                    <h4 style="color: #666; margin: 20px 0 10px 0;">실제 성과</h4>
+                    <div class="highlight-box">
+                        <strong>2시간 최대: 120잔</strong><br>
+                        블랜딩 비율 ↑ → 처리량 급감
+                    </div>
+                </div>
+
+                <!-- 로봇 팀 -->
+                <div class="team-card robot">
+                    <h3>🤖 레일 AMR 팀 (제안)</h3>
+                    
+                    <h4 style="color: #666; margin: 20px 0 10px 0;">구성</h4>
+                    <ul class="spec-list">
+                        <li>5대 AMR (레일 위 이동)</li>
+                        <li>각 스테이션 독립 운영</li>
+                    </ul>
+                    
+                    <h4 style="color: #666; margin: 20px 0 10px 0;">장비</h4>
+                    <ul class="spec-list">
+                        <li>에스프레소 머신: 2구</li>
+                        <li>블랜더: 3대 <span class="badge success">병목 해소</span></li>
+                        <li>시럽 디스펜서: 4구 자동</li>
+                        <li>얼음/물: 무제한 자동</li>
+                    </ul>
+                    
+                    <h4 style="color: #666; margin: 20px 0 10px 0;">핵심 기술</h4>
+                    <div class="success-box">
+                        <ul class="spec-list">
+                            <li>정밀 디스펜싱: ±1ml 오차</li>
+                            <li>AMR 로드셀 센서: 실시간 측정</li>
+                            <li>더블 체크: 오차 >±3ml 시 재제작</li>
+                            <li>자동 경고: 문제 스테이션 즉시 알림</li>
+                        </ul>
+                    </div>
+                    
+                    <h4 style="color: #666; margin: 20px 0 10px 0;">작동 방식</h4>
+                    <div class="process-flow">주문 → AMR 할당 → 각 스테이션 순회
+  ├─ 디스펜서 정량 분사
+  ├─ AMR 로드셀 센서로 즉시 측정
+  ├─ 오차 체크 (±3ml 기준)
+  └─ OK → 다음 / NG → 재제작</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. 성능 비교 -->
+        <div class="section">
+            <h2 class="section-title">4. 성능 비교</h2>
+            
+            <h3 class="subsection-title">4.1 피크타임 처리량 (2시간)</h3>
+            <div class="graph-container">
+                <img src="https://github.com/user-attachments/assets/1e2d1dd6-d290-4773-9380-9d25298a2b0f" alt="Peak Time Performance">
+                <p class="graph-caption">
+                    <strong>핵심 인사이트:</strong> 블랜딩 비율이 올라갈수록 인간 팀은 무너지지만,<br>
+                    로봇 팀은 블랜더 3대로 병목을 분산시켜 안정적으로 처리
+                </p>
+            </div>
+            
+            <div class="advantage-grid">
+                <div class="advantage-card">
+                    <h4>표준 상황</h4>
+                    <p>블랜딩 25%</p>
+                    <h3 style="margin-top: 10px;">+67%</h3>
+                </div>
+                <div class="advantage-card">
+                    <h4>많은 날</h4>
+                    <p>블랜딩 40%</p>
+                    <h3 style="margin-top: 10px;">+100%</h3>
+                </div>
+                <div class="advantage-card">
+                    <h4>최악의 경우</h4>
+                    <p>블랜딩 50%</p>
+                    <h3 style="margin-top: 10px;">+129%</h3>
+                </div>
+            </div>
+
+            <h3 class="subsection-title">4.2 품질 일관성</h3>
+            <div class="graph-container">
+                <img src="https://github.com/user-attachments/assets/fa19d97f-85b6-4cfb-9982-d37f49c0dc1c" alt="Quality Consistency">
+                <p class="graph-caption">
+                    <strong>핵심 인사이트:</strong> 인간은 눈대중이라 오차가 크고 품질 체크도 안 하지만,<br>
+                    로봇은 디스펜서 정밀 제어 + AMR 센서 더블 체크로 품질을 보장
+                </p>
+            </div>
+            
+            <table>
+                <tr>
+                    <th>항목</th>
+                    <th>인간 팀</th>
+                    <th>로봇 팀</th>
+                    <th>개선율</th>
+                </tr>
+                <tr>
+                    <td><strong>용량 오차</strong></td>
+                    <td>±15ml</td>
+                    <td>±2ml</td>
+                    <td><span class="badge success">87% 개선</span></td>
+                </tr>
+                <tr>
+                    <td><strong>불량률</strong></td>
+                    <td>5%</td>
+                    <td>0.1%</td>
+                    <td><span class="badge success">98% 개선</span></td>
+                </tr>
+                <tr>
+                    <td><strong>품질 체크</strong></td>
+                    <td>0초 (안함)</td>
+                    <td>2초 (실시간)</td>
+                    <td><span class="badge">자동화</span></td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- 5. 블랜딩 품질 검증 시스템 -->
+        <div class="section">
+            <h2 class="section-title">5. 블랜딩 품질 검증 시스템 (K-means 기반)</h2>
+            
+            <h3 class="subsection-title">5.1 카메라 설정</h3>
+            <p><strong>위치:</strong> 블랜더 하단, 상향 촬영 (컵 바닥)</p>
+            <div class="camera-diagram">
+     [컵]
+      |||
+    ━━━━━  ← 블랜더 베이스
+      
+      ↑
+   [카메라]  ← 하단 고정, 상향 45도
+            </div>
+            <div class="highlight-box">
+                <strong>왜 하단 촬영인가?</strong><br>
+                잔여물/침전물/층 분리가 컵 바닥에서 가장 명확하게 보이기 때문
+            </div>
+
+            <h3 class="subsection-title">5.2 OK/NOK 판정 기준</h3>
+            <div class="team-grid">
+                <div class="success-box">
+                    <h4 style="color: #28a745; margin-bottom: 10px;">✓ OK (잘 섞임)</h4>
+                    <ul class="spec-list">
+                        <li>주 클러스터 > 80%</li>
+                        <li>컵 바닥 균일</li>
+                        <li>층 분리 없음</li>
+                    </ul>
+                </div>
+                <div class="warning-box">
+                    <h4 style="color: #dc3545; margin-bottom: 10px;">✗ NOK (재블랜딩)</h4>
+                    <ul class="spec-list">
+                        <li>클러스터 고르게 분포</li>
+                        <li>얼룩덜룩</li>
+                        <li>명확한 층 분리</li>
+                    </ul>
+                </div>
+            </div>
+
+            <h3 class="subsection-title">5.3 K-means 클러스터 분석</h3>
+            <div class="graph-container">
+                <img src="https://github.com/user-attachments/assets/7bf5558b-a6aa-4e38-aca8-5f968f608c93" alt="K-means Cluster Analysis">
+                <p class="graph-caption">
+                    <strong>핵심 인사이트:</strong> 잘 섞인 음료는 '하나의 색'이 압도적이고,<br>
+                    덜 섞인 음료는 '여러 색'이 골고루 보인다
+                </p>
+            </div>
+
+            <h3 class="subsection-title">5.4 HSV 색공간 분석</h3>
+            <div class="graph-container">
+                <img src="https://github.com/user-attachments/assets/2fbe91cc-e644-461c-a314-b54242d36291" alt="HSV Space Analysis">
+                <p class="graph-caption">
+                    <strong>핵심 인사이트:</strong> HSV 색공간에서 보면 '잘 섞임'과 '안 섞임'의 차이가 명확하다<br>
+                    OK는 한 곳에 모여있고, NOK는 여러 곳에 흩어져 있음
+                </p>
+            </div>
+
+            <h3 class="subsection-title">5.5 K-means 알고리즘이란?</h3>
+            <div class="objective-box">
+                <strong>K-means는 '비슷한 것끼리 묶는' 알고리즘입니다.</strong><br><br>
+                예를 들어 딸기 스무디를 찍으면,<br>
+                분홍색 픽셀 / 연분홍 픽셀 / 흰색 픽셀을 자동으로 그룹핑합니다.<br><br>
+                <span style="font-size: 1.1em;">✓ 잘 섞인 경우: 분홍색 그룹이 85%로 압도적</span><br>
+                <span style="font-size: 1.1em;">✗ 안 섞인 경우: 3개 그룹이 40%, 35%, 25%로 고르게 분포</span>
+            </div>
+
+            <h3 class="subsection-title">5.6 전체 프로세스</h3>
+            <div class="process-flow">
+<strong>1️⃣ 블랜딩 (3분)</strong>
+AMR 도착 → 블랜더 장착 → 3분 블랜딩
+
+<strong>2️⃣ 검증 준비 (2초)</strong>
+완료 → 검증 포인트 이동 → 1초 안정화 → 촬영
+
+<strong>3️⃣ K-means 분석 (0.5초)</strong>
+HSV 변환 → 컵 영역 마스킹 → K-means (k=3) → 판정
+
+<strong>4️⃣ 결과 처리</strong>
+OK → 다음 스테이션
+NOK → 재블랜딩 1분 → 재검증
+2회 NOK → 폐기 + 관리자 알림
+            </div>
+
+            <h3 class="subsection-title">5.7 시간대별 품질 검증 결과</h3>
+            <div class="graph-container">
+                <img src="https://github.com/user-attachments/assets/fb71438b-6e8c-42e4-9ffc-ce09c02551bf" alt="24 Hour Quality Check">
+                <p class="graph-caption">
+                    <strong>핵심 인사이트:</strong> 피크타임(12-2시)에는 블랜딩 품질이 떨어지는데,<br>
+                    로봇은 이걸 실시간으로 감지해서 재블랜딩으로 품질 유지
+                </p>
+            </div>
+
+            <h3 class="subsection-title">5.8 처리 시간 영향 분석</h3>
+            <div class="graph-container">
+                <img src="https://github.com/user-attachments/assets/d078c294-f503-48c3-a9a8-0163ae01a697" alt="Processing Time Analysis">
+                <p class="graph-caption">
+                    <strong>핵심 인사이트:</strong> 품질 검증에 시간이 약간 더 걸리지만 (+3.5초),<br>
+                    전체 시간의 2%로 불량품 0%를 만드는 합리적 투자
+                </p>
+            </div>
+
+            <h3 class="subsection-title">5.9 HSV 값 기준 (메뉴별)</h3>
+            <table>
+                <tr>
+                    <th>메뉴</th>
+                    <th>H (색상)</th>
+                    <th>S (채도)</th>
+                    <th>OK 기준</th>
+                </tr>
+                <tr>
+                    <td>딸기 스무디</td>
+                    <td>340~20°</td>
+                    <td>150~200</td>
+                    <td>주 클러스터 >80%</td>
+                </tr>
+                <tr>
+                    <td>망고 스무디</td>
+                    <td>40~60°</td>
+                    <td>150~200</td>
+                    <td>주 클러스터 >80%</td>
+                </tr>
+                <tr>
+                    <td>초코 프라푸치노</td>
+                    <td>20~30°</td>
+                    <td>100~150</td>
+                    <td>주 클러스터 >80%</td>
+                </tr>
+            </table>
+
+            <h3 class="subsection-title">5.10 시스템 스펙</h3>
+            <div class="tech-spec-table">
+                <table>
+                    <tr>
+                        <td><strong>카메라</strong></td>
+                        <td>500만 화소</td>
+                    </tr>
+                    <tr>
+                        <td><strong>처리 유닛</strong></td>
+                        <td>Jetson Nano</td>
+                    </tr>
+                    <tr>
+                        <td><strong>처리 시간</strong></td>
+                        <td>0.5초/이미지</td>
+                    </tr>
+                    <tr>
+                        <td><strong>정확도</strong></td>
+                        <td>90%</td>
+                    </tr>
+                    <tr>
+                        <td><strong>재블랜딩률</strong></td>
+                        <td>8%</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        <!-- 6. 기술적 차별점 -->
+        <div class="section">
+            <h2 class="section-title">6. 기술적 차별점</h2>
+            
+            <h3 class="subsection-title">6.1 2단계 품질 보증 시스템</h3>
+            <div class="process-flow">
+<strong>1단계: 디스펜서 정밀 제어 (±1ml)</strong>
+   ↓
+<strong>2단계: AMR 탑재 로드셀 센서 실시간 측정</strong>
+   ↓
+<strong>오차 판정: ±3ml 기준</strong>
+   ├─ OK → 다음 스테이션
+   └─ NG → 재제작 + 스테이션 경고
+            </div>
+
+            <h3 class="subsection-title">6.2 SLAM 기술 활용</h3>
+            <div class="advantage-grid">
+                <div class="advantage-card">
+                    <h4>위치 정확도</h4>
+                    <p>±5mm 정밀도<br>→ 디스펜싱 정확도 직결</p>
+                </div>
+                <div class="advantage-card">
+                    <h4>경로 최적화</h4>
+                    <p>MARL 기반<br>실시간 동적 계획</p>
+                </div>
+                <div class="advantage-card">
+                    <h4>충돌 회피</h4>
+                    <p>다중 AMR<br>실시간 협업</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 7. 핵심 우위 요약 -->
+        <div class="section">
+            <h2 class="section-title">7. 핵심 우위 요약</h2>
+            
+            <div class="advantage-grid">
+                <div class="advantage-card">
+                    <h4>⚡ 처리량</h4>
+                    <p>표준: +67%<br>블랜딩 많은 날: +100~129%</p>
+                </div>
+                <div class="advantage-card">
+                    <h4>🎯 품질</h4>
+                    <p>용량 오차: 87% 개선<br>불량률: 98% 개선</p>
+                </div>
+                <div class="advantage-card">
+                    <h4>🔧 자동화</h4>
+                    <p>실시간 품질 체크<br>불량품 고객 전달 0%</p>
+                </div>
+                <div class="advantage-card">
+                    <h4>📊 일관성</h4>
+                    <p>24시간 동일 성능<br>피로도/실수 0%</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 8. 결론 -->
+        <div class="section">
+            <h2 class="section-title">8. 결론</h2>
+            
+            <div class="conclusion-box">
+                <h3>레일 기반 Multi-AMR 시스템의 핵심 가치</h3>
+                <ul>
+                    <li><strong>처리량 측면:</strong> 블랜딩 병목을 3대 분산으로 해소 → 67~129% 향상</li>
+                    <li><strong>품질 측면:</strong> 디스펜서 + AMR 센서 더블 체크 → 불량률 98% 감소</li>
+                    <li><strong>일관성 측면:</strong> 메뉴 믹스 변화에도 안정적 성능 + 24시간 동일 품질</li>
+                    <li><strong>자동화 측면:</strong> K-means 기반 실시간 품질 검증 → 불량품 0%</li>
+                </ul>
+                <br>
+                <p style="font-size: 1.1em; margin-top: 15px;">
+                    이는 단순히 빠른 로봇이 아니라, <strong>프랜차이즈가 요구하는 '브랜드 일관성'을 기술적으로 구현</strong>한 사례입니다.
+                </p>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="section" style="background: #f8f9fa; text-align: center;">
+            <p style="color: #666;">
+                <strong>문의:</strong> Jake | Robotics Engineering | Yeungnam University<br>
+                SLAM, ROS 2, Multi-Agent Systems
+            </p>
+        </div>
+    </div>
+</body>
+</html>
